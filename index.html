@@ -112,6 +112,15 @@ main{display:grid;grid-template-columns:1fr;gap:16px;padding:16px;max-width:1320
 .song .meta .src{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .song .meta .src.custom{color:var(--blue)}
 .song .meta .src.bad{color:var(--red)}
+.song{flex-wrap:wrap}
+.song .pick{flex:1 1 240px}
+.stools{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap;justify-content:flex-end}
+.sbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:var(--btn);color:var(--sub);font-size:13px;white-space:nowrap;text-decoration:none}
+.sbtn svg.i{width:16px;height:16px}
+.sbtn:hover{color:var(--text);background:#343437}
+.sbtn.on{color:var(--green);border-color:var(--green)}
+.plist li{flex-wrap:wrap}
+.plist .pick{flex:1 1 240px}
 .chip{min-height:52px;font-size:13px;padding:0 10px;color:var(--sub);white-space:nowrap}
 .chip.on{color:var(--green);border-color:var(--green)}
 
@@ -595,7 +604,9 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     window.onYouTubeIframeAPIReady = function () {
       var vars = { playsinline: 1, rel: 0, modestbranding: 1, controls: 1, enablejsapi: 1 };
       if (/^https?:$/.test(location.protocol)) vars.origin = window.location.origin;
+      // normal youtube.com host (not the privacy/no-cookie domain) so a signed-in YouTube Premium browser skips ads
       yt.player = new YT.Player('ytPlayer', {
+        host: 'https://www.youtube.com',
         width: '100%', height: '100%', videoId: firstId || RHW_ID, playerVars: vars,
         events: {
           onReady: function () {
@@ -1113,6 +1124,17 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     renderQueue();
     lastPlay = null;
   }
+  // last-resort fallback: open the video in the YouTube app / site (Premium = no ads)
+  function ytLink(id) {
+    var a = el('a', 'sbtn ytlink');
+    a.href = 'https://www.youtube.com/watch?v=' + encodeURIComponent(id);
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'เปิดใน YouTube ↗';
+    a.title = 'เปิดวิดีโอนี้ในแอป/เว็บ YouTube (ใช้สิทธิ์ YouTube Premium ข้ามโฆษณาได้)';
+    a.addEventListener('click', function () { musicPause(); });
+    return a;
+  }
   function renderAct() {
     var ul = $('#actList');
     ul.innerHTML = '';
@@ -1128,6 +1150,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
         if (music.item && music.item.key === key) musicToggle(); else musicLoad(actItem(t), true);
       });
       li.appendChild(b);
+      if (t.source === 'yt' || t.id === 'main' || t.id === 'folder') li.appendChild(ytLink(RHW_ID));
       if (t.source === 'idb' || t.source === 'mem') {
         var del = el('button', 'icon del', icon('i-trash'));
         del.type = 'button'; del.title = 'ลบเพลงนี้'; del.setAttribute('aria-label', 'ลบเพลงนี้');
@@ -1169,6 +1192,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
         else if (src.custom) se.className = 'src custom';
         b.addEventListener('click', function () { qPlay(s); });
         row.appendChild(b);
+        var tools = el('div', 'stools');
         if (s.alt) {
           var chip = el('button', 'chip' + (src.alt ? ' on' : ''));
           chip.type = 'button';
@@ -1180,12 +1204,20 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
             LS.set('qOverride', state.qOverride);
             qReloadIfCurrent(s);
           });
-          row.appendChild(chip);
+          tools.appendChild(chip);
         }
+        var mp = el('button', 'sbtn' + (qFiles[s.id] ? ' on' : ''), icon('i-upload') + '<span></span>');
+        mp.type = 'button';
+        mp.querySelector('span').textContent = qFiles[s.id] ? 'MP3 ✓' : 'ใส่ MP3';
+        mp.title = 'ใส่ไฟล์ MP3 จากเครื่อง (ไม่มีโฆษณา ใช้ออฟไลน์ได้ เก็บในเครื่องนี้เท่านั้น)';
+        mp.addEventListener('click', function () { dlgSong = s; $('#fileQ').value = ''; $('#fileQ').click(); });
+        tools.appendChild(mp);
+        tools.appendChild(ytLink(state.qOverride[s.id] || s.yt));
         var ed = el('button', 'icon', icon('i-edit'));
         ed.type = 'button'; ed.title = 'แก้ลิงก์ YouTube / ใส่ไฟล์ MP3'; ed.setAttribute('aria-label', 'แก้ลิงก์ YouTube หรือใส่ไฟล์ MP3');
         ed.addEventListener('click', function () { openEdit(s); });
-        row.appendChild(ed);
+        tools.appendChild(ed);
+        row.appendChild(tools);
         grp.appendChild(row);
       });
       box.appendChild(grp);
