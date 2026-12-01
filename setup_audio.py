@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Sound System - download + trim 16 one-shot sound effects into ./audio/
+"""Sound System - download + trim 24 one-shot sound effects into ./audio/
+and 10 royalty-free background songs into ./audio/music/
 
 Usage:  python setup_audio.py            (normal)
         python setup_audio.py --force    (re-download originals)
@@ -20,6 +21,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 import wave
 
@@ -50,9 +52,37 @@ SOUNDS = [
     ("fanfare", OFS + "2025/11/Winning-fanfare-sound-effect.mp3", None),
     ("whoosh", OFS + "2026/01/Cinematic-fast-rise-whoosh-hit-sound-effect.mp3", None),
     ("boxing_bell", OFS + "2025/02/Boxing-bell-sound-effect.mp3", (0.0, 1.65, 0.15, None)),
-    ("chime", OFS + "2024/01/Soothing-chime-effect.mp3", (0.30, 6.6, 1.5, None)),
-    ("service_bell", OFSW + "2021/03/Service-bell-sound-effect.mp3", (0.0, 2.4, 0.3, None)),
+    # Y: station/airport announcement chime (BTS style); 2nd url = backup source
+    ("chime", (OFSW + "2016/12/Airport-announcement-chime-sound.mp3",
+               OFS + "2026/06/Airport-alert-notification-chime-sound.mp3"), None),
+    # U: keep exactly ONE "ding" (next ding starts at ~0.7 s) + soft fade, padded to 0.9 s
+    ("service_bell", OFSW + "2021/03/Service-bell-sound-effect.mp3", (0.0, 0.68, 0.30, 0.9)),
+    # 8 YouTuber-style one-shots
+    ("pop", OFSW + "2014/09/Pop-sound-effect.mp3", (0.0, 0.30, 0.03, 0.6)),
+    ("chaching", OFS + "2026/01/Cash-register-cha-ching-sound-effect.mp3", None),
+    ("gasp", OFSW + "2014/11/Gasp-sound-effect.mp3", None),
+    ("boing", OFS + "2025/10/Boing-sound-effect-download.mp3", (0.0, 2.0, 0.6, None)),
+    ("boo", OFS + "2025/10/Funny-booing-sound-effect.mp3", (0.0, 2.5, 0.6, None)),
+    ("camera", OFS + "2026/06/Camera-shutter-click-sound-effect.mp3", None),
+    ("whistle", OFSW + "2015/02/Whistle-sound.mp3", (0.0, 1.2, 0.15, None)),
+    ("countdown", OFSW + "2015/11/Countdown-timer.mp3", (0.0, 5.0, 0.3, None)),
 ]
+
+# background music embedded in the site (royalty-free): leading silence removed, 128 kbps
+INC = "https://incompetech.com/music/royalty-free/mp3-royaltyfree/"
+MUSIC = [
+    ("xmas_jingle_bells", INC + "Jingle%20Bells.mp3"),
+    ("xmas_jingle_upbeat", INC + "Jingle%20Bells%203.mp3"),
+    ("xmas_we_wish_you", INC + "We%20Wish%20You.mp3"),
+    ("xmas_piano", OFS + "2023/12/Free-christmas-piano-music.mp3"),
+    ("xmas_music_box", OFS + "2023/12/Christmas-music-box-music.mp3"),
+    ("fun_corncob", INC + "Corncob.mp3"),
+    ("fun_groovy_funk", OFS + "2025/04/Groovy-and-funky-instrumental-beat.mp3"),
+    ("fun_upbeat_synth", OFS + "2026/11/Upbeat-electronica-synthesizer-music.mp3"),
+    ("fun_electronic_beat", OFSW + "2019/04/Electronic-beat.mp3"),
+    ("fun_ambient_groove", OFSW + "2021/12/Deep-ambient-electronic-music.mp3"),
+]
+MUSIC_DIR = os.path.join(AUDIO, "music")
 
 RATE = 44100
 
@@ -83,12 +113,28 @@ def probe(path):
 
 
 def fetch_raw(name, url, force):
-    dst = os.path.join(RAW, name + ".mp3")
-    if os.path.exists(dst) and os.path.getsize(dst) > MIN_BYTES and not force:
+    """Download url (or the first working url of a tuple) into the cache; return local path."""
+    urls = url if isinstance(url, (tuple, list)) else (url,)
+    last = None
+    for u in urls:
+        try:
+            return fetch_one(u, force)
+        except Exception as e:  # noqa
+            last = e
+            print("       %s: %s failed (%s)%s" % (name, u.rsplit("/", 1)[-1], e,
+                                                    " - trying backup" if u != urls[-1] else ""))
+    raise last
+
+
+def fetch_one(url, force):
+    # cache by the source file name so a changed url never reuses an old file
+    fname = urllib.parse.unquote(url.rsplit("/", 1)[-1]).replace(" ", "_")
+    dst = os.path.join(RAW, "src_" + fname)
+    if os.path.exists(dst) and os.path.getsize(dst) > 1024 and not force:
         return dst
     tmp = dst + ".part"
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
+    with urllib.request.urlopen(req, timeout=180) as r, open(tmp, "wb") as f:
         shutil.copyfileobj(r, f)
     with open(tmp, "rb") as f:
         head = f.read(16)
@@ -178,7 +224,22 @@ def synth(name):
         return concat(*[tone([f, f * 2], d_, d=0.6) for f, d_ in
                         [(523, .18), (659, .18), (784, .18), (1047, .9)]])
     if name in ("ding", "service_bell"):
-        return tone([1568, 3136], 1.2, d=0.35)
+        return tone([1568, 3136], 0.9 if name == "service_bell" else 1.2, d=0.3)
+    if name == "pop":
+        return concat(tone([600, 1200], 0.15, a=0.002, d=0.03), [0.0] * int(RATE * 0.35))
+    if name == "chaching":
+        return concat(tone([2600, 3900], 0.15, d=0.05), tone([2100, 4200], 1.0, d=0.3))
+    if name == "boing":
+        return [math.sin(2 * math.pi * (220 + 120 * math.sin(2 * math.pi * 8 * i / RATE)) * i / RATE)
+                * math.exp(-i / (RATE * 0.5)) * 0.9 for i in range(int(RATE * 1.5))]
+    if name in ("gasp", "boo"):
+        return noise_bursts(1.0 if name == "gasp" else 2.5, 200, seed=9, amp=0.5)
+    if name == "camera":
+        return concat(noise_bursts(0.08, 400, seed=3), [0.0] * int(RATE * 0.05), noise_bursts(0.1, 400, seed=4))
+    if name == "whistle":
+        return tone([2800, 2850], 1.2, a=0.02, d=2.0)
+    if name == "countdown":
+        return concat(*([concat(tone([1800], 0.05, d=0.02), [0.0] * int(RATE * 0.45))] * 10))
     if name == "boxing_bell":
         return tone([800, 1200, 2400], 1.5, d=0.5)
     if name == "buzzer":
@@ -244,7 +305,37 @@ def main():
             ok, info = probe(dst)
             print("[WAV]  %-13s failed (%s) -> fallback %s (%s)"
                   % (name, e, os.path.basename(dst), info))
-    print("\nDone: %d/%d real mp3, %d fallback wav" % (len(SOUNDS) - failed, len(SOUNDS), failed))
+    print("\nSFX done: %d/%d real mp3, %d fallback wav" % (len(SOUNDS) - failed, len(SOUNDS), failed))
+
+    # ---- background music ----
+    os.makedirs(MUSIC_DIR, exist_ok=True)
+    ffmpeg = shutil.which("ffmpeg")
+    mfail = 0
+    for name, url in MUSIC:
+        dst = os.path.join(MUSIC_DIR, name + ".mp3")
+        try:
+            if force_fallback:
+                raise RuntimeError("forced fallback test")
+            raw = fetch_raw(name, url, force)
+            if ffmpeg:
+                tmp = dst + ".tmp.mp3"
+                subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", raw,
+                                "-map", "0:a:0", "-map_metadata", "-1",
+                                "-af", "silenceremove=start_periods=1:start_silence=0.1:start_threshold=-45dB,"
+                                       "afade=t=in:st=0:d=0.02",
+                                "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "128k", tmp],
+                               check=True, timeout=600)
+                os.replace(tmp, dst)
+            else:
+                shutil.copyfile(raw, dst)
+            ok, info = probe(dst)
+            if not ok:
+                raise ValueError(info)
+            print("[OK]   music/%-20s %s" % (name, info))
+        except Exception as e:  # noqa
+            mfail += 1
+            print("[FAIL] music/%-20s %s (this song will be missing on the Music page)" % (name, e))
+    print("Music done: %d/%d" % (len(MUSIC) - mfail, len(MUSIC)))
 
 
 if __name__ == "__main__":

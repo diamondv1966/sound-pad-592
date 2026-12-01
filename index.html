@@ -248,7 +248,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     <div class="fxhead">
       <div>
         <h2>ซาวด์เอฟเฟกต์ (กด 1 ครั้ง ดัง 1 ครั้งจบ)</h2>
-        <p class="hint muted" style="margin:0">กดแล้วดังทับเพลงทันที กดซ้ำระหว่างเล่นเพื่อหยุด · คีย์ลัด 1–9, 0, Q, W, E, R, Y, U · ไอคอนมุมขวาบนใช้เปลี่ยนไฟล์เสียงหรือรีเซ็ต</p>
+        <p class="hint muted" style="margin:0">กดแล้วดังทับเพลงทันที กดซ้ำระหว่างเล่นเพื่อหยุด · คีย์ลัดอยู่มุมซ้ายบนของแต่ละปุ่ม (1–0, Q–U, I–G) · ไอคอนมุมขวาบนใช้เปลี่ยนไฟล์เสียงหรือรีเซ็ต</p>
       </div>
       <button id="btnTest" class="primary" type="button"><svg class="i"><use href="#i-bell"/></svg>ทดสอบเสียง</button>
     </div>
@@ -310,7 +310,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   </section>
 </main>
 
-<footer>เสียงเอฟเฟกต์: orangefreesounds.com · เพลงเล่นผ่าน YouTube embed หรือไฟล์ที่ผู้ใช้เลือกเอง</footer>
+<footer>เสียงเอฟเฟกต์และเพลงคลอบางเพลง: orangefreesounds.com · Jingle Bells, Jingle Bells 3, We Wish You, Corncob — Kevin MacLeod (incompetech.com) CC BY 4.0 · Right Here Waiting และเพลงคาราโอเกะเล่นผ่าน YouTube หรือไฟล์ที่ผู้ใช้เลือกเอง</footer>
 
 <dialog id="dlg">
   <h3 id="dlgTitle">แก้เพลง</h3>
@@ -344,6 +344,14 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   <audio id="fx-boxing_bell" playsinline preload="auto" src="audio/boxing_bell.mp3"></audio>
   <audio id="fx-chime" playsinline preload="auto" src="audio/chime.mp3"></audio>
   <audio id="fx-service_bell" playsinline preload="auto" src="audio/service_bell.mp3"></audio>
+  <audio id="fx-pop" playsinline preload="auto" src="audio/pop.mp3"></audio>
+  <audio id="fx-chaching" playsinline preload="auto" src="audio/chaching.mp3"></audio>
+  <audio id="fx-gasp" playsinline preload="auto" src="audio/gasp.mp3"></audio>
+  <audio id="fx-boing" playsinline preload="auto" src="audio/boing.mp3"></audio>
+  <audio id="fx-boo" playsinline preload="auto" src="audio/boo.mp3"></audio>
+  <audio id="fx-camera" playsinline preload="auto" src="audio/camera.mp3"></audio>
+  <audio id="fx-whistle" playsinline preload="auto" src="audio/whistle.mp3"></audio>
+  <audio id="fx-countdown" playsinline preload="auto" src="audio/countdown.mp3"></audio>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
@@ -393,7 +401,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   function icon(id) { return '<svg class="i"><use href="#' + id + '"/></svg>'; }
 
   /* ---------------- config ---------------- */
-  // 16 strict one-shot SFX. cat: green=correct/cheer, red=wrong/fail, orange=funny/shock, blue=ceremony/game
+  // 24 strict one-shot SFX. cat: green=correct/cheer, red=wrong/fail, orange=funny/shock, blue=ceremony/game
   var FX = [
     { id: 'ding', name: 'ติ๊ง! ถูกต้อง', cat: 'green' },
     { id: 'buzzer', name: 'แอ๊ด! ผิด', cat: 'red' },
@@ -409,12 +417,23 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     { id: 'fanfare', name: 'แตรเปิดตัว / ชนะเลิศ', cat: 'blue' },
     { id: 'whoosh', name: 'วูชเปลี่ยนฉาก', cat: 'blue' },
     { id: 'boxing_bell', name: 'ระฆังเริ่มเกม', cat: 'blue' },
-    { id: 'chime', name: 'กระดิ่งแจ้งเตือน', cat: 'blue' },
-    { id: 'service_bell', name: 'กริ่งกดตอบ', cat: 'blue' }
+    { id: 'chime', name: 'กระดิ่งประกาศ (BTS)', cat: 'blue' },
+    { id: 'service_bell', name: 'กริ่งกดตอบ (ติ๊ง!)', cat: 'blue' },
+    { id: 'pop', name: 'ป๊อป! เด้งขึ้น', cat: 'orange' },
+    { id: 'chaching', name: 'ชะ-ชิง! แจกรางวัล', cat: 'green' },
+    { id: 'gasp', name: 'เฮือก! อึ้ง / ตกใจ', cat: 'orange' },
+    { id: 'boing', name: 'ดึ๋ง! มุกการ์ตูน', cat: 'orange' },
+    { id: 'boo', name: 'โห่! แกล้งโห่ฮา ๆ', cat: 'red' },
+    { id: 'camera', name: 'แชะ! ชัตเตอร์กล้อง', cat: 'blue' },
+    { id: 'whistle', name: 'นกหวีด', cat: 'blue' },
+    { id: 'countdown', name: 'จับเวลา ติ๊กต็อก', cat: 'blue' }
   ];
+  // T / M / N are reserved for Talkover / Stop All / Next song
   var FX_KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5', 'Digit6', 'Digit7', 'Digit8', 'Digit9', 'Digit0',
-                 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyY', 'KeyU'];
-  var FX_KEY_LABEL = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'Y', 'U'];
+                 'KeyQ', 'KeyW', 'KeyE', 'KeyR', 'KeyY', 'KeyU',
+                 'KeyI', 'KeyO', 'KeyP', 'KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG'];
+  var FX_KEY_LABEL = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Q', 'W', 'E', 'R', 'Y', 'U',
+                      'I', 'O', 'P', 'A', 'S', 'D', 'F', 'G'];
 
   var RHW_ID = 'S_E2EHVxNAE';
   var RHW_TITLE = 'Right Here Waiting — Richard Marx';
@@ -424,23 +443,23 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     { id: 'main', short: 'เพลงหลัก', name: 'เพลงหลัก (เพลงกิจกรรม)', vol: 0.8, af: true,
       info: 'Right Here Waiting — Richard Marx และเพลงกิจกรรมที่เพิ่มเอง',
       songs: [ { id: 'rhw', title: RHW_TITLE, yt: RHW_ID, start: 0 } ] },
-    { id: 'xmas', short: 'คริสต์มาสคลอ ๆ', name: 'เพลงคริสต์มาสคลอ ๆ (ดนตรีล้วน)', vol: 0.30, af: false,
-      info: 'คลอเบา ๆ ระดับเสียงเริ่มต้น 30%',
+    // royalty-free background music embedded in the site (audio/music/*.mp3): no YouTube, no ads, works offline
+    { id: 'xmas', short: 'คริสต์มาสคลอ ๆ', name: 'เพลงคริสต์มาสคลอ ๆ (ดนตรีล้วน)', vol: 0.30, af: false, loop: true,
+      info: 'ไฟล์ในเว็บ ไม่มีโฆษณา · ระดับเสียงเริ่มต้น 30% · วนซ้ำอัตโนมัติ',
       songs: [
-        { id: 'x1', title: 'Last Christmas (ดนตรีล้วน Pure Instrumental)', yt: 'HPVO4dN2KBQ', start: 0 },
-        { id: 'x2', title: 'Last Christmas (Smooth Jazz คลอ ๆ)', yt: 'nN15LndLxyw', start: 5 },
-        { id: 'x3', title: 'All I Want for Christmas Is You (Instrumental)', yt: 'gxiU1D9sdgE', start: 3 },
-        { id: 'x4', title: 'Jingle Bell Rock (Instrumental Jazz)', yt: 'n0hhl5XT11c', start: 0 },
-        { id: 'x5', title: 'Jingle Bells (Instrumental Jazz)', yt: 'D6NHuWmmTX4', start: 0 },
-        { id: 'x6', title: 'Cozy Christmas Jazz Mix (คลอยาว ไม่มีโฆษณาคั่น)', yt: 'wXD9eTiGlKM', start: 0 } ] },
-    { id: 'party', short: 'มันส์ ๆ คลอกิจกรรม', name: 'เพลงมันส์ ๆ คลอกิจกรรม (ดนตรีล้วน)', vol: 0.35, af: false,
-      info: 'คลอกิจกรรม ระดับเสียงเริ่มต้น 35%',
+        { id: 'xf1', title: 'Jingle Bells — คลาสสิกคลอ ๆ', file: 'audio/music/xmas_jingle_bells.mp3' },
+        { id: 'xf2', title: 'Jingle Bells — จังหวะสดใส', file: 'audio/music/xmas_jingle_upbeat.mp3' },
+        { id: 'xf3', title: 'We Wish You a Merry Christmas', file: 'audio/music/xmas_we_wish_you.mp3' },
+        { id: 'xf4', title: 'Christmas Piano & Strings คลออบอุ่น', file: 'audio/music/xmas_piano.mp3' },
+        { id: 'xf5', title: 'Christmas Music Box คลอนุ่ม ๆ', file: 'audio/music/xmas_music_box.mp3' } ] },
+    { id: 'party', short: 'สนุก ๆ คลอกิจกรรม', name: 'เพลงสนุก ๆ คลอกิจกรรม (ดนตรีล้วน)', vol: 0.35, af: false, loop: true,
+      info: 'ไฟล์ในเว็บ ไม่มีโฆษณา · ระดับเสียงเริ่มต้น 35% · วนซ้ำอัตโนมัติ',
       songs: [
-        { id: 'p1', title: 'Upbeat Funk Party (สนุก ๆ คลอจัดงาน)', yt: '3qrSywx3n8U', start: 0 },
-        { id: 'p2', title: 'Upbeat Funk Happy Mix (รวม 5 เพลงสนุก 10 นาที)', yt: 'LmI0VfXBJ6A', start: 0 },
-        { id: 'p3', title: 'Funky Groovy Party (จังหวะโยกสนุก ๆ)', yt: 'MEH1QtJ3scY', start: 0 },
-        { id: 'p4', title: 'Game Show Theme (คลอช่วงเล่นเกม)', yt: 'UaRrDZWhtWA', start: 0 },
-        { id: 'p5', title: 'Happy Game Show Mix (คลอเกมยาวต่อเนื่อง)', yt: 'z6nc9IkQfcc', start: 0 } ] },
+        { id: 'pf1', title: 'สนุกคึกคัก — กิจกรรม/เกม (Corncob)', file: 'audio/music/fun_corncob.mp3' },
+        { id: 'pf2', title: 'Groovy Funky Beat — มันส์ ๆ โยกได้', file: 'audio/music/fun_groovy_funk.mp3' },
+        { id: 'pf3', title: 'Upbeat Electronica — ซินธ์มันส์ ๆ', file: 'audio/music/fun_upbeat_synth.mp3' },
+        { id: 'pf4', title: 'Electronic Beat — จังหวะสนุก', file: 'audio/music/fun_electronic_beat.mp3' },
+        { id: 'pf5', title: 'Deep Electronic Groove — คลอเท่ ๆ', file: 'audio/music/fun_ambient_groove.mp3' } ] },
     { id: 'q', short: 'คิวร้องเพลง 18:20–19:20', name: 'คิวร้องเพลงสันทนาการ 18:20–19:20', vol: 0.8, af: false,
       info: 'ดนตรีล้วน / คาราโอเกะ ไม่มีเสียงร้อง · กด "ถัดไป" หรือคีย์ N เพื่อเล่นคิวต่อไป',
       groups: [
@@ -474,7 +493,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     catVol: LS.get('catVol', {}),
     catAf: LS.get('catAf', {}),
     startSec: LS.get('startSec', {}),
-    loop: LS.get('loop', false),
+    catLoop: LS.get('catLoop', {}),
     big: LS.get('bigVideo', false),
     override: LS.get('qOverride', {}),
     duck: 1, duckOn: false,
@@ -483,6 +502,9 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   };
   function catVol(id) { var v = state.catVol[id]; return typeof v === 'number' ? v : CAT[id].vol; }
   function catAf(id) { var v = state.catAf[id]; return typeof v === 'boolean' ? v : CAT[id].af; }
+  // loop is remembered per category (background-music categories loop by default)
+  function curCat() { return music.item ? music.item.cat : 'main'; }
+  function loopOn() { var c = curCat(), v = state.catLoop[c]; return typeof v === 'boolean' ? v : !!CAT[c].loop; }
 
   // performer names are NOT in the public file: typed on the page, saved only in this browser
   var qNames = LS.get('qNames', {});
@@ -687,6 +709,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   function songYt(s) { return state.override[s.id] || s.yt; }
   function songSource(s) {
     if (qFiles[s.id]) return { kind: 'file', url: qFiles[s.id].url, label: 'ไฟล์ MP3: ' + qFiles[s.id].name, custom: true };
+    if (s.file) return { kind: 'file', url: s.file, label: 'ไฟล์ในเว็บ · ไม่มีโฆษณา', custom: false };
     var o = state.override[s.id];
     if (o) {
       var isAlt = s.alt && o === s.alt.yt;
@@ -902,7 +925,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
       if (play) ytNudge();
     } else {
       bgmEl.src = item.url;
-      bgmEl.loop = state.loop;
+      bgmEl.loop = loopOn();
       bgmEl.load();
       if (play) filePlay();
     }
@@ -948,14 +971,14 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   function musicToggle() { if (musicIsPlaying()) musicPause(); else musicPlay(); }
   function musicRestart() { cancelAutoFade(); musicSeek(music.item ? music.item.start || 0 : 0); musicPlay(); }
   function onMusicEnded() {
-    if (state.loop && music.item) { musicSeek(music.item.start || 0); musicPlay(); return; }
+    if (loopOn() && music.item) { musicSeek(music.item.start || 0); musicPlay(); return; }
     bgmEl._wanted = false;
   }
   bgmEl.addEventListener('ended', onMusicEnded);
   bgmEl.addEventListener('error', function () {
     if (music.item && music.item.kind === 'file' && bgmEl.getAttribute('src')) toast('ไฟล์ "' + music.item.title + '" เล่นไม่ได้ ลองเลือกไฟล์ MP3 อื่น', 'err');
   });
-  function setLoop(on) { state.loop = on; LS.set('loop', on); bgmEl.loop = on; renderAll(); }
+  function setLoop(on) { state.catLoop[curCat()] = on; LS.set('catLoop', state.catLoop); bgmEl.loop = on; renderAll(); }
 
   /* ----- Auto-Fade at 50% ----- */
   function startAutoFade() {
@@ -1209,8 +1232,8 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     $('#btnSetStart').hidden = !(it && it.song && it.kind === 'yt');
     $('#btnBig span').textContent = state.big ? 'ย่อวิดีโอ' : 'ขยายวิดีโอ (ดูเนื้อร้อง)';
     var lp = $('#btnLoop');
-    lp.classList.toggle('on', !!state.loop);
-    lp.setAttribute('aria-pressed', !!state.loop);
+    lp.classList.toggle('on', loopOn());
+    lp.setAttribute('aria-pressed', loopOn());
     var d = $('#btnDuck');
     d.classList.toggle('on', state.duckOn);
     d.setAttribute('aria-pressed', state.duckOn);
@@ -1263,17 +1286,21 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
       });
       tools.appendChild(chip);
     }
-    var custom = typeof state.startSec[s.id] === 'number';
-    var st = el('label', 'startIn' + (custom ? ' set' : ''), '<span>เริ่มที่</span><input type="number" min="0" max="36000" step="1" inputmode="numeric"><span>วิ</span>');
-    var inp = st.querySelector('input');
-    inp.value = songStart(s);
-    inp.setAttribute('aria-label', 'เริ่มที่วินาที สำหรับ ' + s.title);
-    st.title = 'ข้ามอินโทรช่อง: เพลงจะเริ่มเล่นที่วินาทีนี้ (เว้นว่าง = ค่าเดิม ' + (s.start || 0) + ' วิ)';
-    inp.addEventListener('change', function () { setStart(s, inp.value.trim() === '' ? '' : +inp.value); });
-    tools.appendChild(st);
+    if (s.file) { row.appendChild(tools); return row; }   // song file embedded in the site: just play
+    // start time only matters for YouTube (skip channel intro); hidden once the user's own MP3 is used
+    if (src.kind === 'yt') {
+      var custom = typeof state.startSec[s.id] === 'number';
+      var st = el('label', 'startIn' + (custom ? ' set' : ''), '<span>เริ่มที่</span><input type="number" min="0" max="36000" step="1" inputmode="numeric"><span>วิ</span>');
+      var inp = st.querySelector('input');
+      inp.value = songStart(s);
+      inp.setAttribute('aria-label', 'เริ่มที่วินาที สำหรับ ' + s.title);
+      st.title = 'ข้ามอินโทรช่อง: เพลงจะเริ่มเล่นที่วินาทีนี้ (เว้นว่าง = ค่าเดิม ' + (s.start || 0) + ' วิ)';
+      inp.addEventListener('change', function () { setStart(s, inp.value.trim() === '' ? '' : +inp.value); });
+      tools.appendChild(st);
+    }
     var mp = el('button', 'sbtn' + (qFiles[s.id] ? ' on' : ''), icon('i-upload') + '<span></span>');
     mp.type = 'button';
-    mp.querySelector('span').textContent = qFiles[s.id] ? 'MP3 ✓' : 'ใส่ MP3';
+    mp.querySelector('span').textContent = qFiles[s.id] ? 'ไฟล์ MP3 ✓' : 'ใส่ไฟล์ MP3';
     mp.title = 'ใส่ไฟล์ MP3 จากเครื่อง (ไม่มีโฆษณา ใช้ออฟไลน์ได้ เก็บในเครื่องนี้เท่านั้น)';
     mp.addEventListener('click', function () { pickSongFile(s); });
     tools.appendChild(mp);
@@ -1445,7 +1472,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   $('#tabMusic').addEventListener('click', function () { showPage('music'); });
   $('#btnPlay').addEventListener('click', musicToggle);
   $('#btnRestart').addEventListener('click', musicRestart);
-  $('#btnLoop').addEventListener('click', function () { setLoop(!state.loop); });
+  $('#btnLoop').addEventListener('click', function () { setLoop(!loopOn()); });
   $('#btnNext').addEventListener('click', nextSong);
   $('#btnBig').addEventListener('click', function () { state.big = !state.big; LS.set('bigVideo', state.big); renderAll(); });
   $('#btnSetStart').addEventListener('click', function () {
@@ -1521,7 +1548,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   buildFx();
   loadFxCustom();
   loadSongFiles();
-  bgmEl.loop = state.loop;
+  bgmEl.loop = false;
   music.item = songItem(SONG.rhw);        // default: main song cued, not playing
   showPage(state.page === 'music' ? 'music' : 'fx');
   if (!CAT[state.cat]) state.cat = 'main';
