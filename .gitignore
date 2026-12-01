@@ -1,0 +1,6 @@
+_downloads/
+*.part
+*.tmp.mp3
+audio/*.wav
+audio/right-here-waiting.mp3
+
