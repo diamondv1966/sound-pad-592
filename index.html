@@ -605,9 +605,10 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
             if (yt.pending) { var p = yt.pending; yt.pending = null; ytLoad(p.id, p.play); }
           },
           onStateChange: function (e) {
+            var prev = yt.state;
             yt.state = e.data;
             if (e.data === 1) { yt.error = null; applyVolumes(); }
-            if (e.data === 0) onMusicEnded();
+            if (e.data === 0 && prev !== 0) onMusicEnded();
           },
           onError: function (e) {
             yt.error = e.data;
@@ -1195,7 +1196,21 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   }
 
   var seeking = false, lastPlay = null, lastStatus = '';
+  function pollYtState() {
+    // some hosts do not deliver onStateChange reliably; poll the player state as well
+    if (!yt.ready) return;
+    try {
+      var ps = yt.player.getPlayerState();
+      if (typeof ps === 'number' && ps !== yt.state) {
+        var prev = yt.state;
+        yt.state = ps;
+        if (ps === 1) { yt.error = null; applyVolumes(); }
+        if (ps === 0 && prev !== 0) onMusicEnded();
+      }
+    } catch (e) {}
+  }
   function frame() {
+    pollYtState();
     var t = musicTime();
     var playing = musicIsPlaying();
     checkAutoFade(t, playing);
