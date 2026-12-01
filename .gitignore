@@ -1,6 +1,8 @@
 _downloads/
 *.part
 *.tmp.mp3
+*.src.wav
 audio/*.wav
 audio/right-here-waiting.mp3
-
+# personal song files (copyrighted) - never commit or push
+my-songs/

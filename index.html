@@ -103,6 +103,8 @@ svg.i{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-widt
 #btnPlay.playing{background:var(--green);border-color:var(--green);color:#000}
 .tbtn{min-width:64px;min-height:64px;flex-direction:column;gap:2px;font-size:12px;border-radius:14px;padding:0 8px}
 #btnLoop.on{color:var(--green);border-color:var(--green)}
+.setstart{width:100%;margin:0 0 12px;color:var(--blue);border-color:rgba(10,132,255,.55);font-weight:600}
+.setstart[hidden]{display:none}
 .seekrow{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-variant-numeric:tabular-nums;font-size:14px;color:var(--sub)}
 .seekbox{flex:1;position:relative;display:flex}
 .seekbox input{flex:1;width:100%}
@@ -278,7 +280,6 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     <div class="ytwrap" id="ytWrap"><div id="ytPlayer"></div></div>
     <div class="vidtools" id="vidTools">
       <button type="button" id="btnBig"><svg class="i"><use href="#i-expand"/></svg><span>ขยายวิดีโอ</span></button>
-      <button type="button" id="btnSetStart" title="ใช้เวลาตอนนี้เป็นจุดเริ่มของเพลงนี้"><svg class="i"><use href="#i-flag"/></svg><span>ตั้งจุดเริ่ม = ตอนนี้</span></button>
     </div>
     <p id="ytNote" class="muted" hidden></p>
     <div class="transport">
@@ -287,6 +288,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
       <button id="btnLoop" class="tbtn" type="button" title="วนซ้ำ (Loop)" aria-pressed="false"><svg class="i"><use href="#i-loop"/></svg>วนซ้ำ</button>
       <button id="btnNext" class="tbtn" type="button" title="เพลงถัดไปในหมวดเดียวกัน (N)"><svg class="i"><use href="#i-next"/></svg>ถัดไป</button>
     </div>
+    <button type="button" id="btnSetStart" class="setstart" title="ล็อกเวลาตอนนี้เป็นจุดเริ่มของเพลงนี้ (ข้ามอินโทร) เก็บในเครื่องนี้"><svg class="i"><use href="#i-flag"/></svg><span>ตั้งจุดเริ่มตรงนี้</span></button>
     <div class="seekrow">
       <span id="tCur">0:00</span>
       <div class="seekbox"><input id="seek" type="range" min="0" max="1000" value="0" aria-label="ตำแหน่งเพลง"><span class="half" id="halfMark" title="จุดครึ่งเพลง (50%)"></span></div>
@@ -417,7 +419,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     { id: 'fanfare', name: 'แตรเปิดตัว / ชนะเลิศ', cat: 'blue' },
     { id: 'whoosh', name: 'วูชเปลี่ยนฉาก', cat: 'blue' },
     { id: 'boxing_bell', name: 'ระฆังเริ่มเกม', cat: 'blue' },
-    { id: 'chime', name: 'กระดิ่งประกาศ (BTS)', cat: 'blue' },
+    { id: 'chime', name: 'กระดิ่งประกาศ (รถไฟฟ้า)', cat: 'blue' },
     { id: 'service_bell', name: 'กริ่งกดตอบ (ติ๊ง!)', cat: 'blue' },
     { id: 'pop', name: 'ป๊อป! เด้งขึ้น', cat: 'orange' },
     { id: 'chaching', name: 'ชะ-ชิง! แจกรางวัล', cat: 'green' },
@@ -705,10 +707,33 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
 
   /* ---------------- songs ---------------- */
   var qFiles = {};   // songId -> {url, name}  (MP3 chosen by the user, kept in IndexedDB)
-  function songStart(s) { var v = state.startSec[s.id]; return typeof v === 'number' ? v : (s.start || 0); }
+  // start point is kept separately for YouTube and for MP3 files (their intros differ)
+  function startKey(s, kind) { return kind === 'file' ? s.id + ':file' : s.id; }
+  function songStart(s, kind) {
+    var v = state.startSec[startKey(s, kind)];
+    return typeof v === 'number' ? v : (kind === 'file' ? 0 : (s.start || 0));
+  }
+  // songs found in ./my-songs/manifest.json (local folder, only when opened via start_sound_system.bat)
+  var mySongs = {};   // songId -> url
+  function loadMySongs() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    fetch('my-songs/manifest.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (m) {
+        if (!m || !m.songs) return;
+        var n = 0;
+        Object.keys(m.songs).forEach(function (id) {
+          if (SONG[id] && m.songs[id] && m.songs[id].file) { mySongs[id] = 'my-songs/' + encodeURIComponent(m.songs[id].file); n++; }
+        });
+        if (!n) return;
+        if (music.item && music.item.song && mySongs[music.item.song.id] && !musicIsPlaying()) musicLoad(songItem(music.item.song), false);
+        else renderAll();
+        toast('พบเพลงในโฟลเดอร์ my-songs ' + n + ' เพลง จะเล่นจากไฟล์แทน YouTube (ไม่มีโฆษณา)', 'ok');
+      }).catch(function () {});
+  }
   function songYt(s) { return state.override[s.id] || s.yt; }
   function songSource(s) {
     if (qFiles[s.id]) return { kind: 'file', url: qFiles[s.id].url, label: 'ไฟล์ MP3: ' + qFiles[s.id].name, custom: true };
+    if (mySongs[s.id]) return { kind: 'file', url: mySongs[s.id], label: 'ไฟล์ในเครื่อง (my-songs) · ไม่มีโฆษณา', custom: true, local: true };
     if (s.file) return { kind: 'file', url: s.file, label: 'ไฟล์ในเว็บ · ไม่มีโฆษณา', custom: false };
     var o = state.override[s.id];
     if (o) {
@@ -721,7 +746,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     var src = songSource(s);
     var where = s.cat === 'q' ? qLabel(s.q - 1) : CAT[s.cat].short;
     return { key: 's:' + s.id, cat: s.cat, kind: src.kind, yt: src.yt, url: src.url, song: s,
-             start: src.kind === 'yt' ? songStart(s) : 0,
+             start: s.file ? 0 : songStart(s, src.kind),
              title: s.title, sub: where + ' · ' + (src.kind === 'yt' ? 'YouTube' : 'ไฟล์ MP3') };
   }
   function playSong(s) {
@@ -762,11 +787,12 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     songChanged(s);
     toast('ใช้ไฟล์ ' + file.name + ' แทนสำหรับ "' + s.title + '" แล้ว (เล่นได้ไม่มีโฆษณา/ออฟไลน์)', 'ok');
   });
-  function setStart(s, v) {
-    if (v === '' || v === null || isNaN(v)) delete state.startSec[s.id];
-    else state.startSec[s.id] = Math.max(0, Math.min(36000, Math.round(+v)));
+  function setStart(s, v, kind) {
+    var k = startKey(s, kind);
+    if (v === '' || v === null || isNaN(v)) delete state.startSec[k];
+    else state.startSec[k] = Math.max(0, Math.min(36000, Math.round(+v)));
     LS.set('startSec', state.startSec);
-    if (music.item && music.item.key === 's:' + s.id && music.item.kind === 'yt') music.item.start = songStart(s);
+    if (music.item && music.item.key === 's:' + s.id && music.item.kind === kind) music.item.start = songStart(s, kind);
     renderPanel();
   }
 
@@ -927,7 +953,16 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
       bgmEl.src = item.url;
       bgmEl.loop = loopOn();
       bgmEl.load();
-      if (play) filePlay();
+      if (item.start > 0) {
+        // jump past the intro before the first sound is heard
+        var st = item.start;
+        bgmEl.addEventListener('loadedmetadata', function onMeta() {
+          bgmEl.removeEventListener('loadedmetadata', onMeta);
+          if (music.item !== item) return;
+          try { bgmEl.currentTime = Math.min(st, (bgmEl.duration || st + 1) - 0.5); } catch (e) {}
+          if (play) filePlay();
+        });
+      } else if (play) filePlay();
     }
     renderAll();
   }
@@ -956,6 +991,8 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
       if (!yt.ready) { yt.pending = { id: music.item.yt, start: music.item.start, play: true }; loadYT({ id: music.item.yt, start: music.item.start }); toast('กำลังโหลด YouTube… จะเริ่มเล่นเมื่อพร้อม'); return; }
       yt.player.playVideo();
       ytNudge();
+    } else if (bgmEl.getAttribute('src') !== music.item.url) {
+      musicLoad(music.item, true);      // source not attached yet (e.g. switched to a local file) -> load + play
     } else filePlay();
   }
   function musicPause() {
@@ -1229,7 +1266,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     $('#ytWrap').classList.toggle('collapsed', !isYt);
     $('#ytWrap').classList.toggle('big', !!state.big);
     $('#vidTools').hidden = !isYt;
-    $('#btnSetStart').hidden = !(it && it.song && it.kind === 'yt');
+    $('#btnSetStart').hidden = !(it && it.song && !it.song.file);
     $('#btnBig span').textContent = state.big ? 'ย่อวิดีโอ' : 'ขยายวิดีโอ (ดูเนื้อร้อง)';
     var lp = $('#btnLoop');
     lp.classList.toggle('on', loopOn());
@@ -1287,20 +1324,19 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
       tools.appendChild(chip);
     }
     if (s.file) { row.appendChild(tools); return row; }   // song file embedded in the site: just play
-    // start time only matters for YouTube (skip channel intro); hidden once the user's own MP3 is used
-    if (src.kind === 'yt') {
-      var custom = typeof state.startSec[s.id] === 'number';
-      var st = el('label', 'startIn' + (custom ? ' set' : ''), '<span>เริ่มที่</span><input type="number" min="0" max="36000" step="1" inputmode="numeric"><span>วิ</span>');
-      var inp = st.querySelector('input');
-      inp.value = songStart(s);
-      inp.setAttribute('aria-label', 'เริ่มที่วินาที สำหรับ ' + s.title);
-      st.title = 'ข้ามอินโทรช่อง: เพลงจะเริ่มเล่นที่วินาทีนี้ (เว้นว่าง = ค่าเดิม ' + (s.start || 0) + ' วิ)';
-      inp.addEventListener('change', function () { setStart(s, inp.value.trim() === '' ? '' : +inp.value); });
-      tools.appendChild(st);
-    }
-    var mp = el('button', 'sbtn' + (qFiles[s.id] ? ' on' : ''), icon('i-upload') + '<span></span>');
+    // start point (skip intro) - kept separately for YouTube and for the MP3 file of this song
+    var custom = typeof state.startSec[startKey(s, src.kind)] === 'number';
+    var st = el('label', 'startIn' + (custom ? ' set' : ''), '<span>เริ่มที่</span><input type="number" min="0" max="36000" step="1" inputmode="numeric"><span>วิ</span>');
+    var inp = st.querySelector('input');
+    inp.value = songStart(s, src.kind);
+    inp.setAttribute('aria-label', 'เริ่มที่วินาที สำหรับ ' + s.title);
+    st.title = 'ข้ามอินโทร: เพลงจะเริ่มเล่นที่วินาทีนี้ (' + (src.kind === 'yt' ? 'YouTube' : 'ไฟล์ MP3') + ') · หรือกด "ตั้งจุดเริ่มตรงนี้" ตอนเล่น';
+    inp.addEventListener('change', function () { setStart(s, inp.value.trim() === '' ? '' : +inp.value, src.kind); });
+    tools.appendChild(st);
+    var hasMp3 = !!(qFiles[s.id] || mySongs[s.id]);
+    var mp = el('button', 'sbtn' + (hasMp3 ? ' on' : ''), icon('i-upload') + '<span></span>');
     mp.type = 'button';
-    mp.querySelector('span').textContent = qFiles[s.id] ? 'ไฟล์ MP3 ✓' : 'ใส่ไฟล์ MP3';
+    mp.querySelector('span').textContent = hasMp3 ? 'ไฟล์ MP3 ✓' : 'เลือกไฟล์ MP3';
     mp.title = 'ใส่ไฟล์ MP3 จากเครื่อง (ไม่มีโฆษณา ใช้ออฟไลน์ได้ เก็บในเครื่องนี้เท่านั้น)';
     mp.addEventListener('click', function () { pickSongFile(s); });
     tools.appendChild(mp);
@@ -1478,8 +1514,8 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   $('#btnSetStart').addEventListener('click', function () {
     if (!music.item || !music.item.song) return;
     var cur = Math.floor(musicTime().cur);
-    setStart(music.item.song, cur);
-    toast('ตั้งจุดเริ่มของ "' + music.item.song.title + '" เป็น ' + fmt(cur) + ' แล้ว', 'ok');
+    setStart(music.item.song, cur, music.item.kind);
+    toast('ล็อกจุดเริ่มของ "' + music.item.song.title + '" ที่ ' + fmt(cur) + ' แล้ว — ครั้งหน้าจะเข้าเพลงตรงนี้ทันที', 'ok');
   });
   $('#btnDuck').addEventListener('click', toggleTalkover);
   $('#btnFade').addEventListener('click', fadeAll);
@@ -1548,6 +1584,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   buildFx();
   loadFxCustom();
   loadSongFiles();
+  loadMySongs();
   bgmEl.loop = false;
   music.item = songItem(SONG.rhw);        // default: main song cued, not playing
   showPage(state.page === 'music' ? 'music' : 'fx');

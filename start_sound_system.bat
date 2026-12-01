@@ -2,7 +2,7 @@
 setlocal EnableExtensions
 REM ============================================================
 REM  Sound System - one-click launcher
-REM  Runs: python -m http.server 8765 --bind 0.0.0.0
+REM  Runs: python serve.py 8765 0.0.0.0  (falls back to python -m http.server)
 REM  Always open via HTTP (not file://) so YouTube is not blocked
 REM ============================================================
 cd /d "%~dp0"
@@ -64,7 +64,12 @@ if not errorlevel 1 (
 REM ---- open browser after the server has started ----
 start "" /b powershell -NoProfile -WindowStyle Hidden -Command "Start-Sleep -Seconds 2; Start-Process 'http://localhost:%PORT%/'"
 
-%PY% -m http.server %PORT% --bind 0.0.0.0
+REM serve.py = static server with Range support (lets the browser jump to a song's start point)
+if exist "serve.py" (
+  %PY% serve.py %PORT% 0.0.0.0
+) else (
+  %PY% -m http.server %PORT% --bind 0.0.0.0
+)
 
 echo.
 echo  Server stopped.

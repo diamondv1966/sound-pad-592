@@ -13,6 +13,9 @@
 - ออนไลน์: เปิดลิงก์ GitHub Pages ของ repo นี้
 - ในเครื่อง: ดับเบิลคลิก `start_sound_system.bat` (ต้องมี Python 3) แล้วเปิด `http://localhost:8765`
 - โหลด/ตัดไฟล์เสียงใหม่: `python setup_audio.py` (ต้องมี ffmpeg สำหรับตัดไฟล์)
+- เพลงส่วนตัวแบบออฟไลน์: วางไฟล์ใน `my-songs/originals/` (ชื่อ `right-here-waiting.*`, `queue-1-1.*` … `queue-6-2.*`)
+  แล้วรัน `my-songs/prepare_my_songs.bat` — โฟลเดอร์ `my-songs/` อยู่ใน `.gitignore` ไม่ขึ้น GitHub
+  และใช้ได้เฉพาะตอนเปิดผ่าน `start_sound_system.bat` (ใช้ `serve.py` ที่รองรับการกระโดดไปจุดเริ่มเพลง)
 
 ## เครดิตเสียงและเพลง
 - ซาวด์เอฟเฟกต์ใน `audio/` และเพลง Christmas Piano, Christmas Music Box, Groovy and Funky Instrumental Beat,

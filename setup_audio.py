@@ -52,9 +52,8 @@ SOUNDS = [
     ("fanfare", OFS + "2025/11/Winning-fanfare-sound-effect.mp3", None),
     ("whoosh", OFS + "2026/01/Cinematic-fast-rise-whoosh-hit-sound-effect.mp3", None),
     ("boxing_bell", OFS + "2025/02/Boxing-bell-sound-effect.mp3", (0.0, 1.65, 0.15, None)),
-    # Y: station/airport announcement chime (BTS style); 2nd url = backup source
-    ("chime", (OFSW + "2016/12/Airport-announcement-chime-sound.mp3",
-               OFS + "2026/06/Airport-alert-notification-chime-sound.mp3"), None),
+    # Y: sky-train station PA chime, synthesized here (4 notes E5-C5-D5-G4, no voice) -> see make_train_chime()
+    ("chime", "SYNTH:train_chime", None),
     # U: keep exactly ONE "ding" (next ding starts at ~0.7 s) + soft fade, padded to 0.9 s
     ("service_bell", OFSW + "2021/03/Service-bell-sound-effect.mp3", (0.0, 0.68, 0.30, 0.9)),
     # 8 YouTuber-style one-shots
@@ -280,6 +279,56 @@ def write_wav(name):
     return dst
 
 
+def make_train_chime(dst, target_lufs=-14.0):
+    """Sky-train station PA chime: 4 clear marimba / electric-bell notes E5 -> C5 -> D5 -> G4,
+    natural ringing tail, ~2.2 s, no voice. Normalized to target_lufs (integrated), peak-limited."""
+    notes = [(659.26, 0.00), (523.25, 0.42), (587.33, 0.84), (392.00, 1.26)]
+    total = 2.2
+    n = int(RATE * total)
+    out = [0.0] * n
+    # (partial ratio, amplitude, decay seconds): marimba-like body + bright bell overtones
+    partials = [(1.0, 1.00, 0.90), (2.0, 0.12, 0.45), (3.93, 0.30, 0.22), (9.2, 0.05, 0.07)]
+    for freq, t0 in notes:
+        s0 = int(RATE * t0)
+        last = freq == notes[-1][0]
+        for i in range(n - s0):
+            t = i / RATE
+            att = min(1.0, t / 0.003)
+            v = 0.0
+            for ratio, amp, dec in partials:
+                d = dec * (1.4 if last else 1.0)
+                v += amp * math.exp(-t / d) * math.sin(2 * math.pi * freq * ratio * t)
+            out[s0 + i] += v * att * 0.5
+    # gentle fade to silence at the very end so nothing is cut abruptly
+    for i in range(int(RATE * 0.25)):
+        out[n - 1 - i] *= i / (RATE * 0.25)
+    peak = max(abs(x) for x in out) or 1.0
+    wav = dst + ".src.wav"
+    with wave.open(wav, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        w.writeframes(b"".join(struct.pack("<h", int(x / peak * 0.5 * 32767)) for x in out))
+    ffmpeg = shutil.which("ffmpeg")
+    if not ffmpeg:
+        os.replace(wav, os.path.splitext(dst)[0] + ".wav")
+        return os.path.splitext(dst)[0] + ".wav"
+    # measure integrated loudness, then apply the exact gain + a true-peak safety limiter
+    meas = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", wav, "-af", "ebur128", "-f", "null", "-"],
+                          capture_output=True, text=True, timeout=60).stderr
+    import re
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", meas)
+    cur = float(m[-1]) if m else -20.0
+    gain = target_lufs - cur
+    tmp = dst + ".tmp.mp3"
+    subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y", "-i", wav,
+                    "-af", "volume=%.2fdB,alimiter=limit=0.89:level=false" % gain,
+                    "-ar", "44100", "-ac", "2", "-c:a", "libmp3lame", "-b:a", "192k", tmp], check=True, timeout=60)
+    os.replace(tmp, dst)
+    os.remove(wav)
+    return dst
+
+
 def main():
     force_fallback = "--fallback-test" in sys.argv
     force = "--force" in sys.argv
@@ -290,8 +339,11 @@ def main():
         try:
             if force_fallback:
                 raise RuntimeError("forced fallback test")
-            raw = fetch_raw(name, url, force)
-            dst = make_oneshot(name, raw, trim)
+            if url.startswith("SYNTH:"):
+                dst = make_train_chime(os.path.join(AUDIO, name + ".mp3"))
+            else:
+                raw = fetch_raw(name, url, force)
+                dst = make_oneshot(name, raw, trim)
             ok, info = probe(dst)
             if not ok:
                 raise ValueError(info)
