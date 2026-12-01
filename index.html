@@ -636,6 +636,8 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     if (play) yt.player.loadVideoById(id); else yt.player.cueVideoById(id);
   }
   function ytPlaying() { return yt.ready && (yt.state === 1 || yt.state === 3); }
+  // YouTube ads before a video do not report "playing"; treat a moving clock as playing too
+  function ytAdLike() { return yt.ready && !ytPlaying() && yt.state !== 2 && performance.now() - (yt.lastMove || 0) < 1200; }
 
   /* ---------------- music engine (activity BGM + karaoke) ---------------- */
   // item: {key, ctx:'act'|'q', kind:'yt'|'file', yt, url, title, sub, song?}
@@ -644,7 +646,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   function autoFadeOn() { return !!music.item && (music.item.ctx === 'q' ? state.afQ : state.afAct); }
   function musicIsPlaying() {
     if (!music.item) return false;
-    return music.item.kind === 'yt' ? ytPlaying() : (!bgmEl.paused && !bgmEl.ended);
+    return music.item.kind === 'yt' ? (ytPlaying() || ytAdLike()) : (!bgmEl.paused && !bgmEl.ended);
   }
   function musicTime() {
     var cur = 0, dur = 0;
@@ -672,6 +674,8 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     bgmEl.pause();
     music.item = item;
     music.afDone = false;
+    yt.lastMove = 0;
+    yt.lastCur = undefined;
     if (play) beforeStart();
     applyVolumes();
     if (item.kind === 'yt') {
@@ -689,7 +693,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   }
   function ytNudge() {
     setTimeout(function () {
-      if (music.item && music.item.kind === 'yt' && !ytPlaying() && yt.error === null && yt.ready)
+      if (music.item && music.item.kind === 'yt' && !musicIsPlaying() && yt.error === null && yt.ready)
         toast('ถ้าเพลงยังไม่เล่น ให้แตะที่กรอบวิดีโอ YouTube 1 ครั้ง', 'warn');
     }, 3000);
   }
@@ -716,6 +720,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   }
   function musicPause() {
     cancelAutoFade();
+    yt.lastMove = 0;
     if (yt.ready) { try { yt.player.pauseVideo(); } catch (e) {} }
     if (yt.pending) yt.pending.play = false;
     bgmEl._wanted = false;
@@ -1212,6 +1217,10 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
   function frame() {
     pollYtState();
     var t = musicTime();
+    if (music.item && music.item.kind === 'yt') {
+      if (yt.lastCur !== undefined && t.cur !== yt.lastCur && yt.state !== 2) yt.lastMove = performance.now();
+      yt.lastCur = t.cur;
+    }
     var playing = musicIsPlaying();
     checkAutoFade(t, playing);
 
@@ -1248,7 +1257,7 @@ footer{max-width:1320px;margin:0 auto;padding:0 16px;color:var(--sub);font-size:
     if (state.fading) { cls = 'fade'; txt = 'กำลังค่อย ๆ เงียบ…'; }
     else if (music.afActive) { cls = 'auto'; txt = 'กำลังหรี่เสียงอัตโนมัติ (ถึงครึ่งเพลง)'; }
     else if (state.duckOn) { cls = 'duck'; txt = 'เบาเสียงพูดอยู่' + (any ? ' · กำลังเล่น' : ''); }
-    else if (any) { cls = 'play'; txt = 'กำลังเล่น' + (nFx ? ' · เอฟเฟกต์ ' + nFx : ''); }
+    else if (any) { cls = 'play'; txt = 'กำลังเล่น' + (music.item && music.item.kind === 'yt' && ytAdLike() ? ' (อาจเป็นโฆษณา YouTube ก่อนเพลง)' : '') + (nFx ? ' · เอฟเฟกต์ ' + nFx : ''); }
     var key = cls + '|' + txt;
     if (key !== lastStatus) {
       lastStatus = key;
